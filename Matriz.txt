@@ -1,0 +1,155 @@
+ MATRIZ :
+
+
+#include <iostream>
+#include <cstdlib>
+#include <ctime>
+using namespace std;
+
+class Matriz {
+private:
+    int n;            // Tamaño de la matriz (n x n)
+    double** datos;   // Puntero doble para la matriz dinámica
+
+public:
+    // Constructor que inicializa con valores aleatorios
+    Matriz(int n) : n(n) {
+        srand(time(0));
+        datos = new double*[n];
+        for (int i = 0; i < n; ++i) {
+            datos[i] = new double[n];
+            for (int j = 0; j < n; ++j) {
+                datos[i][j] = rand() % 10; // valores aleatorios entre 0 y 9
+            }
+        }
+    }
+
+    // Destructor que libera la memoria
+    ~Matriz() {
+        for (int i = 0; i < n; ++i) {
+            delete[] datos[i];
+        }
+        delete[] datos;
+    }
+
+    // Método para imprimir la matriz
+    void imprimir() const {
+        for (int i = 0; i < n; ++i) {
+            for (int j = 0; j < n; ++j) {
+                cout << datos[i][j] << " ";
+            }
+            cout << endl;
+        }
+    }
+
+    // Método para obtener la transpuesta
+    Matriz transpuesta() const {
+        Matriz t(n);
+        for (int i = 0; i < n; ++i) {
+            for (int j = 0; j < n; ++j) {
+                t.datos[i][j] = datos[j][i];
+            }
+        }
+        return t;
+    }
+
+    // Método para multiplicar por otra matriz del mismo tamaño
+    Matriz multiplicar(const Matriz& otra) const {
+        Matriz resultado(n);
+        for (int i = 0; i < n; ++i) {
+            for (int j = 0; j < n; ++j) {
+                resultado.datos[i][j] = 0;
+                for (int k = 0; k < n; ++k) {
+                    resultado.datos[i][j] += datos[i][k] * otra.datos[k][j];
+                }
+            }
+        }
+        return resultado;
+    }
+
+    // Sobrecarga del operador () para acceder a elementos
+    double& operator()(int fila, int columna) {
+        return datos[fila][columna];
+    }
+
+    // Sobrecarga const para acceso en objetos constantes
+    double operator()(int fila, int columna) const {
+        return datos[fila][columna];
+    }
+};
+
+// Función principal
+int main() {
+    int n;
+    cout << "Ingrese el tamaño de la matriz cuadrada (n): ";
+    cin >> n;
+
+    Matriz A(n);
+    Matriz B(n);
+
+    cout << "\nMatriz A:\n";
+    A.imprimir();
+
+    cout << "\nMatriz B:\n";
+    B.imprimir();
+
+    Matriz C = A.multiplicar(B);
+    cout << "\nA * B:\n";
+    C.imprimir();
+
+    Matriz T = A.transpuesta();
+    cout << "\nTranspuesta de A:\n";
+    T.imprimir();
+
+    return 0;
+}
+
+
+
+1. INSTRUCCIONES PARA COMPILAR Y EJECUTAR
+
+- Guarda este código 
+- Abre la terminal o consola en la carpeta donde guardaste el archivo.
+- Compila con el comando:
+
+    g++ Matriz.cpp -o Matriz
+
+- Si no hay errores, se generará un ejecutable llamado "Matriz".
+- Ejecútalo con:
+
+    ./Matriz
+
+- El programa pedirá el tamaño de la matriz (por ejemplo, 3).
+- Mostrará:
+  • Matriz A (valores aleatorios)
+  • Matriz B (valores aleatorios)
+  • El resultado de A * B
+  • La transpuesta de A
+
+
+2. METODOLOGÍA UTILIZADA
+
+- Clase Matriz:
+  Representa una matriz cuadrada dinámica de tamaño n×n.
+
+- Memoria dinámica:
+  Se usa un puntero doble (double**) para crear una matriz dinámica.
+  Cada fila se asigna con `new`, y el destructor `~Matriz()` libera la memoria con `delete[]`.
+
+- Inicialización aleatoria:
+  En el constructor, se asignan valores aleatorios entre 0 y 9 con `rand() % 10`.
+
+- Transpuesta:
+  Se crea una nueva matriz `t` e intercambian filas y columnas:
+  `t[i][j] = datos[j][i]`.
+
+- Multiplicación de matrices:
+  Se aplica el algoritmo clásico de tres bucles:
+  resultado[i][j] += A[i][k] * B[k][j].
+
+- Sobrecarga del operador ():
+  Permite acceder y modificar elementos como si fuera una matriz normal:
+  Ejemplo: A(1,2) = 5; cout << A(1,2);
+
+- **Destructor**:
+  Libera toda la memoria para evitar fugas.

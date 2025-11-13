@@ -1,0 +1,129 @@
+ Vector3D :
+
+#include <iostream>
+#include <cmath>
+using namespace std;
+
+class Vector3D {
+private:
+    double x, y, z;
+
+public:
+    Vector3D(double x_ = 0, double y_ = 0, double z_ = 0) : x(x_), y(y_), z(z_) {}
+
+    double magnitud() const {
+        return sqrt(x * x + y * y + z * z);
+    }
+
+    Vector3D normalizar() const {
+        double mag = magnitud();
+        if (mag == 0) {
+            cout << "No se puede normalizar un vector nulo." << endl;
+            return Vector3D(0, 0, 0);
+        }
+        return Vector3D(x / mag, y / mag, z / mag);
+    }
+
+    Vector3D operator+(const Vector3D &v) const {
+        return Vector3D(x + v.x, y + v.y, z + v.z);
+    }
+
+    Vector3D operator-(const Vector3D &v) const {
+        return Vector3D(x - v.x, y - v.y, z - v.z);
+    }
+
+    double operator*(const Vector3D &v) const {
+        return (x * v.x + y * v.y + z * v.z);
+    }
+
+    void imprimir() const {
+        cout << "(" << x << ", " << y << ", " << z << ")";
+    }
+};
+
+int main() {
+    double x1, y1, z1, x2, y2, z2;
+
+    cout << "Ingrese las coordenadas del primer vector (x y z): ";
+    cin >> x1 >> y1 >> z1;
+
+    cout << "Ingrese las coordenadas del segundo vector (x y z): ";
+    cin >> x2 >> y2 >> z2;
+
+    Vector3D v1(x1, y1, z1);
+    Vector3D v2(x2, y2, z2);
+
+    cout << "\n=== RESULTADOS ===" << endl;
+
+    cout << "Vector 1: ";
+    v1.imprimir();
+    cout << "\nMagnitud: " << v1.magnitud() << endl;
+    cout << "Normalizado: ";
+    v1.normalizar().imprimir();
+
+    cout << "\n\nVector 2: ";
+    v2.imprimir();
+    cout << "\nMagnitud: " << v2.magnitud() << endl;
+    cout << "Normalizado: ";
+    v2.normalizar().imprimir();
+
+    Vector3D suma = v1 + v2;
+    Vector3D resta = v1 - v2;
+    double productoEscalar = v1 * v2;
+
+    cout << "\n\nSuma de vectores: ";
+    suma.imprimir();
+    cout << "\nResta de vectores: ";
+    resta.imprimir();
+    cout << "\nProducto escalar: " << productoEscalar << endl;
+
+    cout << "\n======================" << endl;
+
+    return 0;
+}
+
+
+1. INSTRUCCIONES PARA COMPILAR Y EJECUTAR
+
+1. Guarda el archivo 
+2. Abre una terminal en la carpeta donde esté guardado el archivo.
+3. Compila el programa con el comando:
+   g++ Vector3D.cpp -o Vector3D
+4. Ejecuta el programa:
+   ./Vector3D
+5. Ingresa las coordenadas de los dos vectores cuando se te solicite.
+6. El programa mostrará:
+   - Las magnitudes
+   - Los vectores normalizados
+   - La suma, resta y producto escalar
+
+
+2. METODOLOGÍA UTILIZADA
+
+1. Diseño de la clase
+   Se implementa la clase Vector3D para representar un vector en un espacio tridimensional.
+   Sus atributos (x, y, z) son privados para aplicar encapsulamiento y proteger los datos.
+
+2. Métodos principales
+   - magnitud(): calcula ||v|| = sqrt(x² + y² + z²)
+   - normalizar(): divide cada componente entre la magnitud.
+   - Sobrecarga de operadores:
+       + suma componente a componente.
+       - resta componente a componente.
+       * producto escalar.
+
+3. Interacción con el usuario
+   El programa solicita por consola las coordenadas de dos vectores ingresadas por el usuario,
+   luego calcula y muestra todos los resultados de manera ordenada.
+
+4. Estructura general
+   Diseño basado en POO con:
+   - Encapsulamiento
+   - Abstracción
+   - Sobrecarga de operadores
+
+5. Resultados esperados
+   Muestra:
+   - Magnitudes
+   - Vectores normalizados
+   - Suma, resta y producto escalar

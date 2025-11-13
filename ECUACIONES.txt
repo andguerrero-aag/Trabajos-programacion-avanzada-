@@ -1,0 +1,249 @@
+ECUACIONES: 
+
+
+#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <sstream>
+#include <iomanip>
+using namespace std;
+
+// ==============================
+// Clase CTermino
+// Representa un término del polinomio (coeficiente y exponente)
+// ==============================
+class CTermino {
+private:
+    double coef;
+    int exp;
+
+public:
+    CTermino(double c = 0.0, int e = 0) : coef(c), exp(e) {}
+
+    double getCoef() const { return coef; }
+    int getExp() const { return exp; }
+
+    void setCoef(double c) { coef = c; }
+    void setExp(int e) { exp = e; }
+
+    // Devuelve el término en formato texto (+/-ax^b)
+    string toString() const {
+        ostringstream ss;
+        if (coef == 0) return "";
+        if (coef > 0) ss << "+";
+        ss << fixed << setprecision(2) << coef;
+        if (exp > 0) ss << "x";
+        if (exp > 1) ss << "^" << exp;
+        return ss.str();
+    }
+};
+
+// ==============================
+// Clase CPolinomio
+// Contiene una lista de términos y operaciones entre polinomios
+// ==============================
+class CPolinomio {
+private:
+    vector<CTermino> terminos;
+
+    // Ordena y combina términos con el mismo exponente
+    void ordenarYCombinar() {
+        // Orden ascendente para poder combinar
+        sort(terminos.begin(), terminos.end(),
+             [](const CTermino& a, const CTermino& b) { return a.getExp() < b.getExp(); });
+
+        vector<CTermino> combinados;
+        for (const auto& t : terminos) {
+            if (!combinados.empty() && combinados.back().getExp() == t.getExp()) {
+                double nuevoCoef = combinados.back().getCoef() + t.getCoef();
+                combinados.back().setCoef(nuevoCoef);
+            } else {
+                combinados.push_back(t);
+            }
+        }
+
+        // Eliminar términos con coeficiente 0
+        terminos.clear();
+        for (auto& t : combinados)
+            if (t.getCoef() != 0) terminos.push_back(t);
+
+        // Orden descendente para mostrar
+        sort(terminos.begin(), terminos.end(),
+             [](const CTermino& a, const CTermino& b) { return a.getExp() > b.getExp(); });
+    }
+
+public:
+    // Constructor vacío
+    CPolinomio() {}
+
+    // Agregar término (mantiene orden)
+    void agregarTermino(const CTermino& t) {
+        terminos.push_back(t);
+        ordenarYCombinar();
+    }
+
+    // Número de términos
+    int getNumTerminos() const { return terminos.size(); }
+
+    // Suma de polinomios
+    CPolinomio sumar(const CPolinomio& otro) const {
+        CPolinomio resultado = *this;
+        for (const auto& t : otro.terminos) {
+            resultado.terminos.push_back(t);
+        }
+        resultado.ordenarYCombinar();
+        return resultado;
+    }
+
+    // Multiplicación de polinomios
+    CPolinomio multiplicar(const CPolinomio& otro) const {
+        CPolinomio resultado;
+        for (const auto& t1 : terminos) {
+            for (const auto& t2 : otro.terminos) {
+                double nuevoCoef = t1.getCoef() * t2.getCoef();
+                int nuevoExp = t1.getExp() + t2.getExp();
+                resultado.agregarTermino(CTermino(nuevoCoef, nuevoExp));
+            }
+        }
+        resultado.ordenarYCombinar();
+        return resultado;
+    }
+
+    // Devuelve el polinomio como string
+    string toString() const {
+        if (terminos.empty()) return "0";
+        ostringstream ss;
+        for (const auto& t : terminos) {
+            string termStr = t.toString();
+            if (!termStr.empty()) ss << termStr;
+        }
+        string s = ss.str();
+        if (s[0] == '+') s.erase(0, 1);
+        return s;
+    }
+};
+
+// ==============================
+// Función principal
+// ==============================
+int main() {
+    CPolinomio P, Q;
+
+    int n;
+    cout << "Ingrese el numero de terminos del polinomio P(x): ";
+    cin >> n;
+    for (int i = 0; i < n; ++i) {
+        double c;
+        int e;
+        cout << "  Coeficiente " << i + 1 << ": ";
+        cin >> c;
+        cout << "  Exponente " << i + 1 << ": ";
+        cin >> e;
+        P.agregarTermino(CTermino(c, e));
+    }
+
+    cout << "\nIngrese el numero de terminos del polinomio Q(x): ";
+    cin >> n;
+    for (int i = 0; i < n; ++i) {
+        double c;
+        int e;
+        cout << "  Coeficiente " << i + 1 << ": ";
+        cin >> c;
+        cout << "  Exponente " << i + 1 << ": ";
+        cin >> e;
+        Q.agregarTermino(CTermino(c, e));
+    }
+
+    cout << "\nP(x) = " << P.toString() << endl;
+    cout << "Q(x) = " << Q.toString() << endl;
+
+    CPolinomio R = P.sumar(Q);
+    CPolinomio S = P.multiplicar(Q);
+
+    cout << "\nR(x) = P(x) + Q(x) = " << R.toString() << endl;
+    cout << "S(x) = P(x) * Q(x) = " << S.toString() << endl;
+
+    return 0;
+}
+
+
+
+1. INSTRUCCIONES PARA COMPILAR Y EJECUTAR
+
+- Guarda el código anterior como Polinomios.cpp
+- Abre una terminal en la carpeta donde lo guardaste.
+- Compila con:
+
+g++ Polinomios.cpp -o Polinomios
+
+-Ejecuta el programa: 
+
+./Polinomios
+
+- El programa te pedirá:
+
+1. Cuántos términos tiene cada polinomio.
+
+2. El coeficiente y el exponente de cada término.
+
+- Luego mostrará:
+
+✅ P(x) y Q(x) ingresados
+✅ R(x) = P(x) + Q(x)
+✅ S(x) = P(x) * Q(x)
+
+- Todos los polinomios aparecerán ordenados de mayor a menor exponente.
+
+2. METODOLOGÍA UTILIZADA
+
+Clases implementadas:
+
+🔹 Clase CTermino
+Representa un término individual del polinomio:
+- Atributos privados: coef (coeficiente) y exp (exponente).
+
+- Métodos principales:
+- getCoef() y getExp() para obtener los valores.
+- toString() para devolver la representación textual, por ejemplo +3x^2 o -2x.
+- Esto permite imprimir los polinomios en formato estándar, legible y ordenado.
+
+🔹 Clase CPolinomio
+Contiene un vector de objetos CTermino que conforman el polinomio completo.
+Incluye métodos para:
+
+- Agregar términos: los inserta en el vector y luego llama a ordenarYCombinar() para:
+Ordenar por exponente.
+- Combinar términos con el mismo exponente sumando coeficientes.
+- Eliminar los términos cuyo coeficiente se vuelve 0.
+- Sumar polinomios: concatena los términos de ambos y vuelve a combinar.
+- Multiplicar polinomios: multiplica cada término de un polinomio con todos los del otro, y combina los resultados.
+- Imprimir: genera una cadena de texto con formato matemático (mayor a menor exponente).
+
+Algoritmos utilizados
+
+- Ordenamiento con std::sort() usando una función lambda para comparar exponentes.
+- Combinación de términos recorriendo el vector ordenado y acumulando coeficientes iguales.
+- Multiplicación polinómica mediante doble bucle anidado:
+
+(𝑎𝑖𝑥𝑒𝑖)×(𝑏𝑗𝑥𝑒𝑗)=(𝑎𝑖𝑏𝑗)𝑥(𝑒𝑖+𝑒𝑗)(aixei)×(bjxej)=(aibj)x(ei+ej)
+
+Suma polinómica sumando coeficientes de los mismos exponentes.
+
+Flujo del programa
+
+1. El usuario introduce los términos de P(x) y Q(x).
+2. Los términos se almacenan y ordenan automáticamente.
+3. El programa muestra ambos polinomios.
+4. Se calcula:
+
+- R(x) = P(x) + Q(x)
+
+- S(x) = P(x) * Q(x)
+
+5. Se imprimen los resultados, todos formateados correctamente.
+
+Formato de salida
+
+- Se usa std::ostringstream y std::setprecision(2) para imprimir con dos decimales.
+- El signo ‘+’ se muestra entre términos, omitiendo el primero si es positivo.
+- Los términos con coeficiente 0 no se muestran.

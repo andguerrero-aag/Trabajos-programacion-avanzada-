@@ -1,0 +1,167 @@
+NUMEROS COMPLEJOS :
+
+
+#include <iostream>
+#include <complex>
+#include <cmath>
+#include <vector>
+#include <iomanip>
+using namespace std;
+
+// ----------------------
+// Clase Complex (forma binomial)
+// ----------------------
+class Complex {
+public:
+    std::complex<double> value;
+
+    Complex(double real = 0.0, double imag = 0.0) {
+        value = std::complex<double>(real, imag);
+    }
+
+    double realPart() const { return value.real(); }
+    double imagPart() const { return value.imag(); }
+
+    // Mostrar en forma binomial con 2 decimales
+    void print() const {
+        cout << fixed << setprecision(2);
+        cout << realPart();
+        if (imagPart() >= 0) cout << " + " << imagPart() << "i";
+        else cout << " - " << fixed << setprecision(2) << fabs(imagPart()) << "i";
+    }
+};
+
+// ----------------------
+// Clase Polar (forma polar)
+// ----------------------
+class Polar {
+public:
+    double r;      // Magnitud
+    double theta;  // Ángulo en grados
+
+    Polar(double r_ = 0.0, double theta_ = 0.0) : r(r_), theta(theta_) {}
+
+    // Convertir de polar a binomial (Complex)
+    Complex toComplex() const {
+        double rad = theta * M_PI / 180.0; // Convertir a radianes
+        double real = r * cos(rad);
+        double imag = r * sin(rad);
+        return Complex(real, imag);
+    }
+
+    // Mostrar en forma polar con 2 decimales
+    void print() const {
+        cout << fixed << setprecision(2);
+        cout << r << " ∠ " << theta << "°";
+    }
+};
+
+// ----------------------
+// Función accumulate: suma una lista de números complejos
+// ----------------------
+Complex accumulateComplex(const vector<Complex>& numbers) {
+    std::complex<double> sum(0.0, 0.0);
+    for (const auto& num : numbers) {
+        sum += num.value;
+    }
+    return Complex(sum.real(), sum.imag());
+}
+
+// ----------------------
+// Convierte un Complex a Polar
+// ----------------------
+Polar toPolar(const Complex& c) {
+    double r = abs(c.value);
+    double theta = arg(c.value) * 180.0 / M_PI; // Convertir a grados
+    if (theta < 0) theta += 360.0; // Normalizar a [0,360)
+    // Redondeo a 2 decimales al imprimir; aquí dejamos el valor completo
+    return Polar(r, theta);
+}
+
+// ----------------------
+// Función principal
+// ----------------------
+int main() {
+    cout << "=== SUMA DE NUMEROS COMPLEJOS (binomial / polar) ===\n";
+    int n;
+    cout << "Ingrese la cantidad de numeros: ";
+    if (!(cin >> n) || n <= 0) {
+        cout << "Entrada invalida. Saliendo.\n";
+        return 0;
+    }
+
+    vector<Complex> lista;
+    lista.reserve(n);
+
+    for (int i = 0; i < n; ++i) {
+        cout << "\nNumero " << (i + 1) << ":\n";
+        cout << "  1) Forma binomial (a + i b)\n";
+        cout << "  2) Forma polar (r ∠ θ en grados)\n";
+        cout << "Seleccione tipo (1 o 2): ";
+        int tipo;
+        cin >> tipo;
+
+        if (tipo == 1) {
+            double a, b;
+            cout << "  Parte real (a): ";
+            cin >> a;
+            cout << "  Parte imaginaria (b): ";
+            cin >> b;
+            lista.push_back(Complex(a, b));
+        } else if (tipo == 2) {
+            double r, theta;
+            cout << "  Magnitud (r >= 0): ";
+            cin >> r;
+            cout << "  Angulo (grados): ";
+            cin >> theta;
+            // normalizar theta opcionalmente
+            Polar p(r, theta);
+            lista.push_back(p.toComplex());
+        } else {
+            cout << "  Opcion invalida — este numero se omitira.\n";
+        }
+    }
+
+    // Calcular suma total
+    Complex total = accumulateComplex(lista);
+    Polar totalPolar = toPolar(total);
+
+    cout << "\n==============================\n";
+    cout << "RESULTADO FINAL:\n";
+    cout << "Forma binomial: ";
+    total.print();
+    cout << "\nForma polar: ";
+    // Imprimir polar con 2 decimales: magnitud y angulo en grados
+    cout << fixed << setprecision(2) << totalPolar.r << " ∠ " << totalPolar.theta << "°\n";
+    cout << "==============================\n";
+
+    return 0;
+}
+
+
+1. INSTRUCCIONES PARA COMPILAR Y EJECUTAR
+
+- Guarda el codigo
+- Abre una terminal en la carpeta donde guardaste el archivo.
+- Compila con:
+
+g++ Complex.cpp -o Complex
+
+- Ejecuta: 
+
+./Complex
+
+- El programa te pedirá la cantidad de números n.
+- Para cada número eliges 1 = binomial (a + i b) o 2 = polar (r ∠ θ en grados).
+- Al final te muestra la suma total en forma binomial y en forma polar (grados), con 2 decimales.
+
+2. METODOLOGÍA UTILIZADA
+
+- Uso de std::complex<double> para representar internamente los números complejos y aprovechar operaciones seguras y eficientes.
+- Complex es una pequeña clase envolvente para imprimir y acceder a partes real/imagen.
+- Polar guarda (r, θ en grados) y tiene toComplex() que convierte a binomial usando cos/sin (θ → radianes).
+- accumulateComplex() suma todos los std::complex<double> del vector.
+- Conversión binomial → polar se hace con abs() (módulo) y arg() (argumento en radianes) convertido a grados. Normalizo ángulo a [0,360).
+- Salida con setprecision(2) para mostrar sólo 2 decimales, como pediste.
+
+

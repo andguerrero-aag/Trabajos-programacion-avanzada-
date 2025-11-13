@@ -1,0 +1,483 @@
+Domino:
+
+
+#include <iostream>
+#include <vector>
+#include <deque>
+#include <algorithm>
+#include <random>
+#include <string>
+#include <limits>
+#include <iomanip>
+
+using namespace std;
+
+// -------------------------
+// Clase Ficha
+// Representa una ficha de dominó con dos valores (a,b)
+// -------------------------
+class Ficha {
+public:
+    int a, b;
+    Ficha(int a_=0, int b_=0) : a(a_), b(b_) {}
+
+    // Suma de puntos de la ficha
+    int puntos() const { return a + b; }
+
+    // Representación textual [a|b]
+    string toString() const {
+        return "[" + to_string(a) + "|" + to_string(b) + "]";
+    }
+};
+
+// -------------------------
+// Clase Jugador
+// Representa un jugador con nombre, mano y puntos acumulados
+// -------------------------
+class Jugador {
+public:
+    string nombre;
+    vector<Ficha> mano;
+    int puntosTotales = 0; // puntos acumulados a lo largo de rondas
+
+    Jugador(const string& n = "") : nombre(n) {}
+
+    // Suma de puntos en mano (para determinar ganador en bloqueo)
+    int puntosEnMano() const {
+        int s = 0;
+        for (const auto& f : mano) s += f.puntos();
+        return s;
+    }
+
+    // Mostrar la mano del jugador (índices incluidos)
+    void mostrarMano() const {
+        cout << nombre << " - Tu mano:\n";
+        for (size_t i = 0; i < mano.size(); ++i) {
+            cout << "  (" << i << ") " << mano[i].toString() << "\n";
+        }
+    }
+};
+
+// -------------------------
+// Clase JuegoDomino
+// Controla flujo de la partida/rondas
+// -------------------------
+class JuegoDomino {
+private:
+    vector<Ficha> boveda;      // todas las fichas disponibles (baraja)
+    deque<Ficha> mesa;         // fichas colocadas en la mesa (deque por ambos extremos)
+    vector<Jugador> jugadores; // jugadores en la partida
+    int jugadoresCount = 0;
+    mt19937 rng;               // generador aleatorio
+
+public:
+    JuegoDomino() {
+        random_device rd;
+        rng.seed(rd());
+    }
+
+    // Generar las 28 fichas del doble-6
+    void generarFichas() {
+        boveda.clear();
+        for (int i = 0; i <= 6; ++i)
+            for (int j = i; j <= 6; ++j)
+                boveda.emplace_back(i, j);
+    }
+
+    // Barajar las fichas (Fisher–Yates via shuffle)
+    void barajar() {
+        shuffle(boveda.begin(), boveda.end(), rng);
+    }
+
+    // Configurar jugadores (nombres)
+    void configurarJugadores() {
+        jugadores.clear();
+        int n;
+        do {
+            cout << "Ingrese número de jugadores (2-4): ";
+            cin >> n;
+        } while (n < 2 || n > 4);
+        jugadoresCount = n;
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        for (int i = 0; i < n; ++i) {
+            string nombre;
+            cout << "Nombre del jugador " << (i + 1) << ": ";
+            getline(cin, nombre);
+            jugadores.emplace_back(nombre.empty() ? ("Jugador" + to_string(i+1)) : nombre);
+        }
+    }
+
+    // Repartir 7 fichas a cada jugador (siempre hay 28 fichas y hasta 4 jugadores -> 7 cada uno)
+    void repartir() {
+        for (auto &j : jugadores) j.mano.clear();
+        // Asumimos que boveda ya está barajada
+        size_t idx = 0;
+        const int porJugador = 7;
+        for (int r = 0; r < porJugador; ++r) {
+            for (int p = 0; p < jugadoresCount; ++p) {
+                if (idx < boveda.size()) {
+                    jugadores[p].mano.push_back(boveda[idx++]);
+                }
+            }
+        }
+        // restantes en boveda si los hay (no se usan en este modo)
+        // cortamos boveda al resto si es necesario
+        if (idx < boveda.size()) {
+            boveda.erase(boveda.begin(), boveda.begin() + idx);
+        } else {
+            boveda.clear();
+        }
+    }
+
+    // Buscar el jugador que empieza:
+    // Regla: el que tiene el doble mayor (6|6, 5|5...) inicia; si no hay dobles, quien tenga la ficha de mayor suma inicia.
+    int determinarJugadorInicio() {
+        int mejorJugador = -1;
+        int mejorValor = -1; // para dobles: 6 = mejor
+        // verificar dobles
+        for (int p = 0; p < jugadoresCount; ++p) {
+            for (const auto& f : jugadores[p].mano) {
+                if (f.a == f.b) {
+                    if (f.a > mejorValor) {
+                        mejorValor = f.a;
+                        mejorJugador = p;
+                    }
+                }
+            }
+        }
+        if (mejorJugador != -1) return mejorJugador;
+        // si no hay dobles, mayor suma
+        int mayorSuma = -1;
+        for (int p = 0; p < jugadoresCount; ++p) {
+            for (const auto& f : jugadores[p].mano) {
+                int s = f.puntos();
+                if (s > mayorSuma) {
+                    mayorSuma = s;
+                    mejorJugador = p;
+                }
+            }
+        }
+        return mejorJugador == -1 ? 0 : mejorJugador;
+    }
+
+    // Mostrar estado de la mesa (al centro)
+    void mostrarMesa() const {
+        cout << "\nMesa: ";
+        if (mesa.empty()) {
+            cout << "(vacía)\n";
+            return;
+        }
+        for (const auto& f : mesa) cout << f.toString() << " ";
+        cout << "\nExtremos: izquierda=" << mesa.front().a << " derecha=" << mesa.back().b << "\n";
+    }
+
+    // Determina si una ficha puede jugarse en la mesa y en qué extremos (L,R)
+    pair<bool,bool> fichaPuedeEnExtremos(const Ficha& f) const {
+        if (mesa.empty()) return {true, true}; // si mesa vacía, puede ponerse en cualquiera (sería la primera)
+        int left = mesa.front().a;
+        int right = mesa.back().b;
+        bool podeIzq = (f.a == left || f.b == left);
+        bool podeDer = (f.a == right || f.b == right);
+        return {podeIzq, podeDer};
+    }
+
+    // Para un jugador dado, devuelve lista de movimientos válidos (index de la mano, 'L' o 'R')
+    vector<pair<int,char>> movimientosValidos(int jugadorIdx) const {
+        vector<pair<int,char>> movs;
+        for (size_t i = 0; i < jugadores[jugadorIdx].mano.size(); ++i) {
+            auto f = jugadores[jugadorIdx].mano[i];
+            auto extremos = fichaPuedeEnExtremos(f);
+            if (extremos.first) movs.emplace_back((int)i, 'L');
+            if (extremos.second) movs.emplace_back((int)i, 'R');
+            // Nota: si mesa vacía, ambos aparecen; al presentar opciones controlamos duplicados.
+        }
+        return movs;
+    }
+
+    // Colocar ficha en la mesa con orientación correcta según el extremo elegido
+    void colocarFichaEnMesa(const Ficha& f, char extremo) {
+        if (mesa.empty()) {
+            // colocar la primera ficha tal cual
+            mesa.push_back(f);
+            return;
+        }
+        int left = mesa.front().a;
+        int right = mesa.back().b;
+        if (extremo == 'L') {
+            // necesitamos que el lado derecho de la ficha que se coloque coincida con left
+            if (f.b == left) {
+                // colocamos f con orientación (a,b) tal que b == left
+                mesa.push_front(f);
+            } else if (f.a == left) {
+                // flip: colocar (b,a) de forma que new.b == left
+                Ficha nueva(f.b, f.a);
+                mesa.push_front(nueva);
+            } else {
+                // invalido (no debería pasar)
+            }
+        } else { // extremo == 'R'
+            // necesitamos que el lado izquierdo de la ficha que se coloque coincida con right
+            if (f.a == right) {
+                mesa.push_back(f);
+            } else if (f.b == right) {
+                Ficha nueva(f.b, f.a);
+                mesa.push_back(nueva);
+            } else {
+                // invalido (no debería pasar)
+            }
+        }
+    }
+
+    // Ejecutar una ronda completa
+    void jugarRonda() {
+        generarFichas();
+        barajar();
+        repartir();
+        mesa.clear();
+
+        int turno = determinarJugadorInicio();
+        cout << "\nEl jugador que inicia es: " << jugadores[turno].nombre << "\n";
+
+        int consecutivosPasan = 0;
+        bool rondaTerminada = false;
+        int ganadorIdx = -1;
+
+        while (!rondaTerminada) {
+            mostrarMesa();
+            Jugador &jug = jugadores[turno];
+            cout << "\n--- Turno de " << jug.nombre << " ---\n";
+            jug.mostrarMano();
+
+            auto movs = movimientosValidos(turno);
+            // eliminar duplicados tipo (si mesa vacía, podríamos tener L y R repetidos)
+            // pero no es problemático: mostramos opciones únicas
+            if (movs.empty()) {
+                cout << jug.nombre << " no tiene movimientos válidos. Pasa.\n";
+                consecutivosPasan++;
+            } else {
+                // listar movimientos posibles y pedir seleccionar
+                cout << "Movimientos válidos:\n";
+                // construir lista de opciones presentables (index + lado)
+                vector<pair<int,char>> opciones;
+                for (auto &m : movs) {
+                    // evitar duplicados para la misma ficha y mismo lado repetido
+                    bool existe = false;
+                    for (auto &o : opciones) if (o.first==m.first && o.second==m.second) { existe=true; break; }
+                    if (!existe) opciones.push_back(m);
+                }
+                for (size_t i = 0; i < opciones.size(); ++i) {
+                    int idx = opciones[i].first;
+                    char lado = opciones[i].second;
+                    cout << "  (" << i << ") Colocar " << jugadores[turno].mano[idx].toString()
+                         << " en " << (lado=='L' ? "izquierda" : "derecha") << "\n";
+                }
+
+                int elec;
+                while (true) {
+                    cout << "Seleccione opción (número): ";
+                    if (!(cin >> elec) || elec < 0 || elec >= (int)opciones.size()) {
+                        cout << "Opción inválida. Intente de nuevo.\n";
+                        cin.clear();
+                        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                    } else break;
+                }
+                // ejecutar movimiento elegido
+                auto chosen = opciones[elec];
+                int manoIdx = chosen.first;
+                char lado = chosen.second;
+                Ficha fichaAJugar = jugadores[turno].mano[manoIdx];
+
+                // colocar en mesa con orientación correcta
+                colocarFichaEnMesa(fichaAJugar, lado);
+
+                // remover ficha de la mano del jugador
+                jugadores[turno].mano.erase(jugadores[turno].mano.begin() + manoIdx);
+
+                cout << jug.nombre << " coloca " << fichaAJugar.toString()
+                     << " en " << (lado=='L' ? "izquierda" : "derecha") << ".\n";
+
+                // reiniciar contador de pases
+                consecutivosPasan = 0;
+
+                // verificar si el jugador se quedó sin fichas -> fin de ronda
+                if (jugadores[turno].mano.empty()) {
+                    ganadorIdx = turno;
+                    rondaTerminada = true;
+                    cout << "\n¡" << jugadores[turno].nombre << " se quedó sin fichas y gana la ronda!\n";
+                }
+            }
+
+            // Verificar bloqueo: si consecutivosPasan >= jugadoresCount -> bloqueo
+            if (!rondaTerminada && consecutivosPasan >= jugadoresCount) {
+                cout << "\n--- La partida está bloqueada (ningún jugador puede mover) ---\n";
+                // ganador por menor suma en mano
+                int mejorIdx = -1;
+                int menorPuntos = numeric_limits<int>::max();
+                for (int p = 0; p < jugadoresCount; ++p) {
+                    int s = jugadores[p].puntosEnMano();
+                    cout << jugadores[p].nombre << " tiene " << s << " puntos en mano.\n";
+                    if (s < menorPuntos) {
+                        menorPuntos = s;
+                        mejorIdx = p;
+                    } else if (s == menorPuntos) {
+                        // desempate: si empate se puede elegir el que tenga ficha con mayor extremo, aquí dejamos el primero
+                    }
+                }
+                ganadorIdx = mejorIdx;
+                cout << "Gana la ronda (por menos puntos) -> " << jugadores[ganadorIdx].nombre << "\n";
+                rondaTerminada = true;
+            }
+
+            // pasar al siguiente jugador
+            if (!rondaTerminada) turno = (turno + 1) % jugadoresCount;
+        }
+
+        // Calcular puntuación: ganador recibe la suma de puntos en mano de los demás
+        int sumaOponentes = 0;
+        for (int p = 0; p < jugadoresCount; ++p) {
+            if (p == ganadorIdx) continue;
+            sumaOponentes += jugadores[p].puntosEnMano();
+        }
+        jugadores[ganadorIdx].puntosTotales += sumaOponentes;
+
+        cout << "\nPuntuación de la ronda: " << jugadores[ganadorIdx].nombre
+             << " recibe " << sumaOponentes << " puntos.\n";
+
+        // Mostrar marcador acumulado
+        cout << "\n--- Marcador acumulado ---\n";
+        for (const auto& j : jugadores) {
+            cout << j.nombre << ": " << j.puntosTotales << " puntos\n";
+        }
+    }
+
+    // Ejecutar el juego con rondas hasta que el usuario decida salir
+    void ejecutarJuego() {
+        configurarJugadores();
+        bool seguir = true;
+        while (seguir) {
+            jugarRonda();
+            // preguntar si desea reiniciar ronda o terminar
+            char op;
+            while (true) {
+                cout << "\n¿Desean jugar otra ronda? (s = sí / n = no): ";
+                cin >> op;
+                if (op == 's' || op == 'S' || op == 'n' || op == 'N') break;
+                cout << "Entrada inválida.\n";
+            }
+            if (op == 'n' || op == 'N') {
+                seguir = false;
+                cout << "\nGracias por jugar. Resultado final:\n";
+                for (const auto& j : jugadores) {
+                    cout << j.nombre << ": " << j.puntosTotales << " puntos\n";
+                }
+                cout << "¡Hasta la próxima!\n";
+            } else {
+                // limpiar la mesa y regenerar fichas y repartir en la siguiente ronda
+                mesa.clear();
+                // las puntuaciones acumuladas permanecen
+            }
+        }
+    }
+};
+
+// -------------------------
+// MAIN
+// -------------------------
+int main() {
+    cout << "===== JUEGO DE DOMINO (Doble-6) =====\n";
+    JuegoDomino juego;
+    juego.ejecutarJuego();
+    return 0;
+}
+
+
+
+1. INSTRUCCIONES PARA COMPILAR Y EJECUTAR
+
+- Guardar el código 
+- Abre la terminal en la carpeta donde esté guardado.
+- Compila con:
+
+g++ Dominio.cpp -o Dominio
+
+- Ejecuta: 
+
+./Dominio
+
+- Flujo del programa:
+° Se solicita el número de jugadores (2 a 4) y los nombres.
+° Se reparte la mano (7 fichas por jugador) y se determina quién inicia (el que tenga el doble mayor; si no hay dobles, el de mayor suma).
+
+° En cada turno: 
+ ° Se muestra la mesa (las fichas en orden) y los extremos visibles (izquierda y derecha).
+ ° Se muestra la mano del jugador actual y las opciones válidas para jugar (ficha + extremo izquierdo/derecho).
+ ° El jugador selecciona la opción (número) para colocar la ficha.
+ ° Si no tiene movimientos válidos pasa el turno.
+
+° Fin de la ronda: 
+ ° Si un jugador se queda sin fichas, gana la ronda.
+ ° Si todos los jugadores pasan consecutivamente → bloqueo → gana quien tenga menos puntos en mano.
+
+° Puntuación: 
+ ° El ganador de la ronda recibe la suma de puntos de las fichas que tienen los demás jugadores en la mano.
+ ° Esa puntuación se acumula en el marcador del jugador.
+ ° Al terminar la ronda se muestra el marcador acumulado y se pregunta si desean jugar otra ronda (reinicio sin cerrar el programa).
+
+2. METODOLOGÍA UTILIZADA
+
+1️⃣ Clases principales
+
+- Ficha:
+ ° Representa una ficha con dos valores a y b.
+ ° Métodos: puntos() (suma de los dos lados), toString() para imprimir.
+
+- Jugador:
+° Tiene nombre, mano (vector de Ficha) y puntosTotales (marcador acumulado).
+° Métodos auxiliares: puntosEnMano() y mostrarMano().
+
+- Juego Domino:
+° Contiene la lógica del juego:
+ ° Genera la boveda (28 fichas doble-6).
+ ° Baraja, reparte 7 fichas por jugador.
+ ° Controla la mesa (deque<Ficha>) para poder añadir fichas por izquierda y derecha.
+ ° Determina jugador inicial (dobles máximos o mayor suma).
+ ° Determina movimientos válidos, muestra opciones al jugador y ejecuta la jugada seleccionada.
+ ° Detecta fin de ronda por victoria directa (mano vacía) o por bloqueo (todos pasan).
+ ° Calcula la puntuación clásica (ganador recibe suma de puntos de oponentes).
+ ° Lleva marcador acumulado a lo largo de rondas y permite reiniciar.
+
+ 2️⃣ Algoritmos clave
+
+- Generación de fichas:
+ ° Se generan todas las parejas (i,j) con 0 <= i <= j <= 6.
+
+- Barajado:
+ ° std::shuffle con mt19937 para mezclado aleatorio seguro.
+
+- Reparto:
+ ° Se reparten 7 fichas por jugador en orden.
+
+- Determinación del inicio:
+
+ ° Se prioriza al poseedor del doble mayor. Si no hay dobles, el jugador con ficha de mayor suma inicia.
+ ° Validación de movimientos
+ ° Para cada ficha en mano se comprueba si alguno de sus lados coincide con el extremo izquierdo o derecho de la mesa.
+ ° Se muestran solo los movimientos válidos (índice de ficha + extremo) para evitar entradas inválidas.
+ ° Al colocar la ficha se orienta correctamente (posible volteo) para que coincida el número adyacente.
+
+- Bloqueo:
+ ° Si consecutivamente pasan N jugadores (donde N es el número total de jugadores), se considera bloqueo.
+ ° En bloqueo, gana el jugador con menos puntos en mano (sumas de sus fichas).
+
+- Puntuación:
+
+ ° El ganador de la ronda recibe la suma de puntos (pips) de las fichas restantes de todos los otros jugadores.
+
+° Se acumula en puntosTotales para múltiples rondas.
+
+3️⃣ Interacción y UX
+
+° El diseño muestra la mesa, los extremos, y la mano del jugador en cada turno.
+° Las opciones válidas se enumeran para que el jugador simplemente elija un número en vez de escribir coordenadas o valores.
+° Permite pasar de forma natural cuando no existen movimientos válidos.
+° Al final de la ronda se muestra el marcador y se pregunta si jugar otra ronda.

@@ -1,0 +1,185 @@
+
+POLINOMIO :
+
+
+#include <iostream>
+#include <cmath>
+using namespace std;
+
+class Polinomio {
+private:
+    int grado;       // Grado del polinomio
+    double* coef;    // Coeficientes dinámicos
+
+public:
+    // Constructor: inicializa el polinomio con coeficientes dados por el usuario
+    Polinomio(int grado) : grado(grado) {
+        coef = new double[grado + 1];
+        cout << "Ingrese los coeficientes del polinomio (de x^0 a x^" << grado << "):\n";
+        for (int i = 0; i <= grado; i++) {
+            cout << "Coeficiente de x^" << i << ": ";
+            cin >> coef[i];
+        }
+    }
+
+    // Constructor de copia
+    Polinomio(const Polinomio& p) {
+        grado = p.grado;
+        coef = new double[grado + 1];
+        for (int i = 0; i <= grado; i++) {
+            coef[i] = p.coef[i];
+        }
+    }
+
+    // Destructor: libera la memoria
+    ~Polinomio() {
+        delete[] coef;
+    }
+
+    // Método para evaluar el polinomio en un valor dado de x
+    double evaluar(double x) const {
+        double resultado = 0;
+        for (int i = 0; i <= grado; i++) {
+            resultado += coef[i] * pow(x, i);
+        }
+        return resultado;
+    }
+
+    // Método para imprimir el polinomio en forma estándar
+    void imprimir() const {
+        for (int i = grado; i >= 0; i--) {
+            cout << coef[i] << "x^" << i;
+            if (i != 0) cout << " + ";
+        }
+        cout << endl;
+    }
+
+    // Sobrecarga del operador + (suma de polinomios)
+    Polinomio operator+(const Polinomio& p) const {
+        int maxGrado = max(grado, p.grado);
+        Polinomio resultado(maxGrado);
+        for (int i = 0; i <= maxGrado; i++) {
+            double a = (i <= grado) ? coef[i] : 0;
+            double b = (i <= p.grado) ? p.coef[i] : 0;
+            resultado.coef[i] = a + b;
+        }
+        return resultado;
+    }
+
+    // Sobrecarga del operador * (multiplicación de polinomios)
+    Polinomio operator*(const Polinomio& p) const {
+        Polinomio resultado(grado + p.grado);
+        for (int i = 0; i <= resultado.grado; i++)
+            resultado.coef[i] = 0;
+
+        for (int i = 0; i <= grado; i++) {
+            for (int j = 0; j <= p.grado; j++) {
+                resultado.coef[i + j] += coef[i] * p.coef[j];
+            }
+        }
+        return resultado;
+    }
+
+    // Método que devuelve la derivada del polinomio
+    Polinomio derivar() const {
+        if (grado == 0) {
+            Polinomio derivado(0);
+            derivado.coef[0] = 0;
+            return derivado;
+        }
+
+        Polinomio derivado(grado - 1);
+        for (int i = 1; i <= grado; i++) {
+            derivado.coef[i - 1] = coef[i] * i;
+        }
+        return derivado;
+    }
+};
+
+// Función principal
+int main() {
+    int grado1, grado2;
+
+    cout << "Ingrese el grado del primer polinomio: ";
+    cin >> grado1;
+    Polinomio P1(grado1);
+
+    cout << "\nIngrese el grado del segundo polinomio: ";
+    cin >> grado2;
+    Polinomio P2(grado2);
+
+    cout << "\nPolinomio 1: ";
+    P1.imprimir();
+    cout << "Polinomio 2: ";
+    P2.imprimir();
+
+    Polinomio suma = P1 + P2;
+    Polinomio producto = P1 * P2;
+    Polinomio derivada = P1.derivar();
+
+    cout << "\nSuma: ";
+    suma.imprimir();
+
+    cout << "Producto: ";
+    producto.imprimir();
+
+    cout << "Derivada del primer polinomio: ";
+    derivada.imprimir();
+
+    double x;
+    cout << "\nIngrese un valor de x para evaluar el primer polinomio: ";
+    cin >> x;
+    cout << "P1(" << x << ") = " << P1.evaluar(x) << endl;
+
+    return 0;
+}
+
+
+
+1. INSTRUCCIONES PARA COMPILAR Y EJECUTAR
+
+- Guarda este código 
+- Abre una terminal en la carpeta donde está el archivo.
+- Compila con:
+
+    g++ Polinomio.cpp -o Polinomio
+
+- Ejecuta con:
+
+    ./Polinomio
+
+- El programa te pedirá:
+  • El grado del primer y segundo polinomio.
+  • Los coeficientes de cada uno (de x^0 a x^n).
+- Luego mostrará:
+  • Los polinomios ingresados.
+  • La suma de ambos.
+  • Su producto.
+  • La derivada del primero.
+  • El valor del primer polinomio evaluado en un x dado.
+
+
+2. METODOLOGÍA UTILIZADA
+
+- Clase Polinomio:
+  Representa un polinomio de grado `n`, con coeficientes almacenados en un arreglo dinámico.
+
+- Memoria dinámica:
+  Se usa `new double[grado+1]` para crear espacio para los coeficientes.
+  El destructor `~Polinomio()` libera la memoria.
+
+- Evaluación:
+  Se usa la fórmula general:
+  P(x) = a₀ + a₁x + a₂x² + ... + aₙxⁿ
+
+- **Suma y multiplicación de polinomios**:
+  - Suma: se suman los coeficientes de igual grado.
+  - Multiplicación: se realiza producto cruzado de términos, sumando grados.
+
+- Derivada:
+  La derivada de un término aᵢxⁱ es (aᵢ * i)xⁱ⁻¹.
+  Si el grado es 0, la derivada es 0.
+
+- Impresión estándar:
+  El método `imprimir()` muestra el polinomio en forma legible, de x^n hacia x^0.
+
